@@ -1,16 +1,22 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Pull the latest backup from an explicitly configured SSH host.
+set -euo pipefail
+: "${EFA_HOST:?Set EFA_HOST to an SSH destination, or run import-local.sh for local backups}"
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 
-D=/tmp/efa-import
+# Send the directory as data, not as part of the remote shell command.
+printf '%s\n' "${EFA_BACKUPS:-backups}" | ssh -T -- "$EFA_HOST" '
+    set -eu
+    export LC_ALL=C
+    IFS= read -r backups
+    archive=
+    for file in "$backups"/efaBackup*.zip; do
+        if [ -f "$file" ]; then archive=$file; fi
+    done
+    [ -n "$archive" ] || { echo "No efaBackup*.zip in $backups" >&2; exit 1; }
+    cat < "$archive"
+' > "$tmp/latest.zip"
 
-rm -rf $D && \
-mkdir $D && \
-ssh efa@efa.belvoir-rc.ch ls /home/efa/backups | egrep efaBackup.\*zip | tail -1 | \
-    xargs -I ff scp efa@efa.belvoir-rc.ch:/home/efa/backups/ff $D/latest.zip && \
-unzip  $D/latest.zip -d $D && \
-python3 bin/efa_importer.py --max-distance 500 \
-    --boats $D/data/BelvoirRC/boats.efa2boats \
-    --persons $D/data/BelvoirRC/persons.efa2persons \
-    --destinations $D/data/BelvoirRC/destinations.efa2destinations \
-    --logbooks $D/data/BelvoirRC/20\* \
-    --output app/data/ &&
-gunzip -kf app/data/*.gz
+"$here/import-local.sh" "$tmp/latest.zip"

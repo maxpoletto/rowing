@@ -36,18 +36,14 @@ header {
     position: relative;
 }
 
-/* Logo Container */
-.logo-container {
+/* The installer sets content and background-image only for a club logo. */
+header::after {
     position: absolute;
-    top: 0px;
-    right: 0px;
-    display: flex;
-    align-items: flex-start;
-}
-
-.logo {
+    top: 0;
+    right: 0;
+    width: 160px;
     height: 130px;
-    width: auto;
+    background: top right / contain no-repeat;
 }
 
 header h1 {
@@ -274,12 +270,8 @@ header h1 {
     margin: 0 auto;
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-    .container {
-        padding: 10px;
-    }
-
+/* Keep the logo beside the title when the full-size logo would overlap it. */
+@media (max-width: 850px) {
     header {
         display: flex;
         align-items: center;
@@ -287,13 +279,18 @@ header h1 {
         gap: 12px;
     }
 
-    .logo-container {
+    header::after {
         position: static;
-        order: 1;
-    }
-
-    .logo {
+        flex: none;
+        width: 50px;
         height: 40px;
+        background-position: center;
+    }
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding: 10px;
     }
 
     header h1 {

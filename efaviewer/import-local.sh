@@ -1,33 +1,51 @@
-#!/bin/bash
-# import-local.sh -- regenerate the viewer's JSON from the newest EFA backup
-# already present on this host. The boathouse PC scp's nightly efaBackup_*.zip
-# into $EFA_BACKUPS; the VM cron runs this. For the developer remote-pull
-# workflow, use import.sh instead.
-#
-# Overridable (defaults suit the VM):
-#   EFA_BACKUPS  dir holding efaBackup_*.zip   (default /home/efa/backups)
-#   EFA_OUTDIR   JSON output dir               (default <script-dir>/app/data)
+#!/usr/bin/env bash
+# Import one ZIP, or the last timestamped EFA backup in EFA_BACKUPS.
 set -euo pipefail
+export LC_ALL=C
+shopt -s nullglob
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-backups="${EFA_BACKUPS:-/home/efa/backups}"
-outdir="${EFA_OUTDIR:-$here/app/data}"
-club=BelvoirRC
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+outdir=${EFA_OUTDIR:-${EFA_WEBROOT:-$here/app}/data}
+case $# in
+    0)
+        backups=${EFA_BACKUPS:-$HOME/backups}
+        archive=
+        for file in "$backups"/efaBackup*.zip; do
+            if [[ -f $file ]]; then archive=$file; fi
+        done
+        [[ -n $archive ]] || { echo "No efaBackup*.zip in $backups" >&2; exit 1; }
+        ;;
+    1) archive=$1 ;;
+    *) echo "Usage: $0 [backup.zip]" >&2; exit 2 ;;
+esac
 
-name="$(ls "$backups" 2>/dev/null | grep -E 'efaBackup.*zip' | tail -1 || true)"
-[[ -n "$name" ]] || { echo "import-local.sh: no efaBackup_*.zip in $backups" >&2; exit 1; }
-
-tmp="$(mktemp -d)"
+tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+unzip -q "$archive" -d "$tmp"
 
-unzip -q "$backups/$name" -d "$tmp"
-data="$tmp/data/$club"
+# Choose by exact directory name. Never mix clubs in a shared backup.
+projects=()
+for boats in "$tmp"/data/*/boats.efa2boats; do
+    project=${boats%/*}
+    if [[ -z ${EFA_CLUB:-} || ${project##*/} == "$EFA_CLUB" ]]; then
+        projects+=("$project")
+    fi
+done
+case ${#projects[@]} in
+    0) echo "No EFA project found under data/${EFA_CLUB:-*} in $archive" >&2; exit 1 ;;
+    1) data=${projects[0]} ;;
+    *) echo "Multiple EFA projects in $archive. Set EFA_CLUB to one of:" >&2
+       printf '  %s\n' "${projects[@]##*/}" >&2
+       exit 1 ;;
+esac
 
 mkdir -p "$outdir"
+outdir=$(cd "$outdir" && pwd)
+cd "$data"
 python3 "$here/bin/efa_importer.py" --max-distance 500 \
-  --boats "$data/boats.efa2boats" \
-  --persons "$data/persons.efa2persons" \
-  --destinations "$data/destinations.efa2destinations" \
-  --logbooks "$data/20*.efa2logbook" \
-  --output "$outdir"
-gunzip -kf "$outdir"/*.gz
+    --boats boats.efa2boats \
+    --persons persons.efa2persons \
+    --destinations destinations.efa2destinations \
+    --logbooks '*.efa2logbook' \
+    --output "$outdir"
+gunzip -kf "$outdir"/{boats,persons,destinations,logbooks}.json.gz
