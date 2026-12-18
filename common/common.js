@@ -141,11 +141,16 @@ function renderPreiseChart(config) {
             .y(d => yScale(yValue(d)))
             .curve(d3.curveLinear);
 
+        // Leave room for four-digit years even on the smallest charts.
+        const yearAxis = () => d3.axisBottom(xScale)
+            .ticks(Math.min(10, Math.floor(width / 50)))
+            .tickFormat(d3.format("d"));
+
         // Add axes
         svg.append("g")
             .attr("class", "x-axis")
             .attr("transform", `translate(0,${height})`)
-            .call(d3.axisBottom(xScale).tickFormat(d3.format("d")));
+            .call(yearAxis());
         svg.append("g")
             .attr("class", "y-axis")
             .call(d3.axisLeft(yScale));
@@ -301,7 +306,7 @@ function renderPreiseChart(config) {
             // Update axes
             svg.select(".x-axis")
                 .attr("transform", `translate(0,${height})`)
-                .call(d3.axisBottom(xScale).tickFormat(d3.format("d")));
+                .call(yearAxis());
             svg.select(".y-axis")
                 .call(d3.axisLeft(yScale));
 

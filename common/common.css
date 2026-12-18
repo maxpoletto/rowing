@@ -54,16 +54,16 @@ header h1 em {
 
 @media (max-width: 768px) {
     #chart {
-        margin: 20px 10px 15px 10px;
-        width: calc(100% - 20px);
+        margin: 20px 0 15px;
+        width: 100%;
     }
 
     #chart svg {
-        min-width: 500px;
+        min-width: 0;
     }
 
     header {
-        padding: 30px 20px;
+        padding: 20px 0;
     }
 
     header h1 {
@@ -202,8 +202,19 @@ header h1 em {
 }
 
 @media (max-width: 650px) {
+    #normalize-toggle {
+        position: static;
+        display: block;
+        transform: none;
+        margin-top: 1em;
+    }
+
+    #controls {
+        padding: 0;
+    }
+
     .button-grid {
-        grid-template-columns: repeat(2, 150px);
+        grid-template-columns: repeat(2, minmax(0, 150px));
     }
 }
 
@@ -211,8 +222,9 @@ header h1 em {
     padding: 8px;
     border: 2px solid #ddd;
     border-radius: 8px;
-    height: 70px;
-    width: 140px;
+    min-height: 70px;
+    width: min(100%, 140px);
+    overflow-wrap: anywhere;
     font-size: 14px;
     font-weight: normal;
     color: #333;

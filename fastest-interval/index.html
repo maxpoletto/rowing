@@ -1,74 +1,156 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Fastest Interval Finder</title>
     <style>
         body {
-	    font-family: "Roboto", sans-serif;
-	}
+            --ink: #30263b;
+            max-width: 50rem;
+            margin: 0 auto;
+            color: #423d45;
+            font-size: 1.1rem;
+            line-height: 1.55;
+        }
+        main {
+            margin: clamp(2rem, 5vw, 3.75rem) 6%; /* Match the site footer. */
+        }
+        h1 {
+            margin: 0 0 1.25rem;
+            color: var(--ink);
+            font-size: clamp(2rem, 5vw, 2.75rem);
+            font-weight: normal;
+            letter-spacing: -0.035em;
+            line-height: 1.15;
+        }
+        p {
+            text-wrap: pretty;
+        }
+        form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+            gap: 1rem 1.5rem;
+            margin-top: 2rem;
+        }
+        label, th {
+            color: var(--ink);
+            font-weight: bold;
+        }
+        input, button, input::file-selector-button {
+            font: inherit;
+            font-weight: normal;
+            color: inherit;
+        }
+        input {
+            box-sizing: border-box;
+            display: block;
+            margin-top: 0.35rem;
+            width: 100%;
+        }
+        input[type=text], button, input::file-selector-button {
+            padding: 0.45em 0.8em;
+            border: 1px solid #ada4b5;
+            border-radius: 0.2rem;
+        }
+        button, input::file-selector-button {
+            cursor: pointer;
+        }
+        input::file-selector-button {
+            background: #f4f1f7;
+            margin-right: 0.6em;
+        }
+        input::file-selector-button:hover {
+            background: #eae4f0;
+        }
+        button {
+            grid-column: 1 / -1;
+            justify-self: start;
+            border-color: transparent;
+            background: #65449a;
+            color: white;
+        }
+        button:hover {
+            background: #503876;
+        }
+        :focus-visible {
+            outline: 2px solid #65449a;
+            outline-offset: -2px;
+        }
         table {
-            width: 70%;
+            width: 100%;
+            margin-top: 1.5rem;
             border-collapse: collapse;
+            font-size: clamp(0.875rem, 3.8vw, 1.05rem);
+            font-variant-numeric: tabular-nums;
+        }
+        table:not(:has(tbody tr)) {
+            display: none;
         }
         th, td {
-            border: 1px solid black;
-            padding: 8px;
-            text-align: right; /* Center align text in all cells */
+            padding: 0.6em 0.25em;
+            text-align: right;
+            text-wrap: balance;
+        }
+        th:first-child, td:first-child {
+            text-align: left;
+            padding-left: 0;
+        }
+        th:last-child, td:last-child {
+            padding-right: 0;
         }
         th {
-            background-color: #f2f2f2;
+            vertical-align: bottom;
         }
-        #targetDistances, #inputFile {
-            width: 25em;
+        th small {
+            display: block;
+            color: #675f6e;
+            font-weight: normal;
         }
-	#gobutton {
-	    margin-top: 5px;
-	}
-	#resultTable {
-	    border: 1;
-	    margin-top: 10px;
-	}
+        tbody tr {
+            border-top: 1px solid #dcd7e0;
+        }
     </style>
     <script src="./bundle.js"></script>
 </head>
 <body>
+<main>
     <h1>Fastest Interval Finder</h1>
-    <div style="width: 70%">
-        <p>
-            Upload an activity log file and this page will compute the fastest pace you held for a variety of distances.
-            Supported file formats:
-        </p>
-        <ul>
-            <li>Concept2 CSV export file</li>
-            <li>FIT</li>
-            <li>GPX</li>
-        </ul>
-        <p>
-            If available (e.g., from an erg log or from the CrewNerd phone app), the C2 CSV file provides the greatest accuracy.
-        </p>
-        <p>
-            You can optionally specify one or more (comma-separated) distances if you don't like the defaults.
-        </p>
+    <p>
+        Upload an activity log file and this page will compute the fastest pace you held for a variety of distances.
+    </p>
+    <p>
+        Supported file formats are Concept2 CSV, FIT and GPX.
+        If available (e.g., from an erg log or from the CrewNerd phone app), the C2 CSV file provides the greatest accuracy.
+    </p>
+    <p>
+        You can optionally specify one or more (comma-separated) distances if you don't like the defaults.
+    </p>
+
+    <form onsubmit="event.preventDefault(); findFastestIntervals()">
+        <label>Activity file
+            <input type="file" id="inputFile" accept=".csv,.fit,.gpx">
+        </label>
+        <label>Target distances (m)
+            <input type="text" id="targetDistances" placeholder="100, 250, 500, 1000, 2000">
+        </label>
+        <button id="gobutton">Find fastest intervals</button>
+    </form>
+
+    <div style="overflow-x: auto">
+        <table id="resultTable">
+            <thead>
+                <tr>
+                    <th scope="col">Distance <small>m</small></th>
+                    <th scope="col">Fastest time <small>min:sec</small></th>
+                    <th scope="col">Position <small>m</small></th>
+                    <th scope="col">Avg pace <small>per 500 m</small></th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
     </div>
-    <input type="file" id="inputFile" accept=".csv,.fit,.gpx">
-    <input type="text" id="targetDistances"
-	   placeholder="Optional target distances (comma-separated)">
-    <br/>
-    <button id="gobutton" onclick="findFastestIntervals()">
-        Find Fastest Intervals
-    </button>
-    <table id="resultTable">
-        <thead>
-            <tr>
-                <th>Distance (m)</th>
-                <th>Fastest Time (min:sec)</th>
-                <th>Position (m)</th>
-                <th>Avg Pace / 500m (min:sec)</th>
-            </tr>
-        </thead>
-        <tbody>
-        </tbody>
-    </table>
+</main>
 
     <script>
         function parseCSV(file) {
@@ -220,7 +302,7 @@
                     distanceCell.textContent = targetDistance;
                     if (minInterval[0] !== null && minInterval[1] !== null) {
                         timeCell.textContent = `${secondsToMinutesSeconds(minTime)}`
-                        positionCell.textContent = `${minInterval[0].toFixed(0)} m - ${minInterval[1].toFixed(0)} m`;
+                        positionCell.textContent = `${minInterval[0].toFixed(0)}–${minInterval[1].toFixed(0)}`;
                         paceCell.textContent = `${secondsToMinutesSeconds((minTime / targetDistance) * 500)}`;
                     } else {
                         timeCell.textContent = "No valid interval found";
